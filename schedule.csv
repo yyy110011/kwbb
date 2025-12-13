@@ -94,6 +94,7 @@ weekend,toMRT,1230
 weekend,toMRT,1300
 weekend,toMRT,1330
 weekend,toMRT,1400
+weekend,toMRT,1500
 weekend,toMRT,1600
 weekend,toMRT,1630
 weekend,toMRT,1700
@@ -125,6 +126,8 @@ weekend,toCondo,1235
 weekend,toCondo,1305
 weekend,toCondo,1335
 weekend,toCondo,1405
+weekend,toCondo,1435
+weekend,toCondo,1505
 weekend,toCondo,1605
 weekend,toCondo,1635
 weekend,toCondo,1705
