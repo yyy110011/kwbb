@@ -51,6 +51,17 @@
       font-size: 14px;
       color: rgba(255,255,255,0.6);
     }
+
+    .gps-status {
+      margin-top: 6px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.38);
+      line-height: 1.3;
+    }
+
+    .gps-status-retry {
+      cursor: pointer;
+    }
     
     .direction-toggle {
       display: flex;
@@ -281,6 +292,76 @@
 
     let direction = 'toCondo';
     let scheduleOpen = false;
+    let directionOverridden = false;
+    let gpsStatus = null;
+    let hiddenAt = 0;
+    let geoRequestId = 0;
+
+    const CONDO_LAT = 1.3741;
+    const CONDO_LNG = 103.9033;
+    const CONDO_RADIUS_M = 350;
+    const GEO_OPTIONS = { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 };
+    const GEO_RECHECK_MS = 60000;
+
+    function haversineMeters(lat1, lng1, lat2, lng2) {
+      const R = 6371000;
+      const toRad = deg => deg * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+      return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+    }
+
+    function formatAwayDistance(meters) {
+      if (meters < 1000) return `約 ${Math.round(meters)} m`;
+      return `約 ${(meters / 1000).toFixed(1)} km`;
+    }
+
+    function gpsStatusHtml() {
+      if (!gpsStatus) return '';
+      if (gpsStatus.kind === 'near') {
+        return '<div class="gps-status">📍 在 Condo 附近</div>';
+      }
+      if (gpsStatus.kind === 'away') {
+        return `<div class="gps-status">📍 在外面（${formatAwayDistance(gpsStatus.distanceM)}）</div>`;
+      }
+      return '<div class="gps-status gps-status-retry" onclick="requestLocation()">📍 點一下重新定位</div>';
+    }
+
+    function applyGpsPosition(lat, lng) {
+      const distanceM = haversineMeters(lat, lng, CONDO_LAT, CONDO_LNG);
+      const nearCondo = distanceM <= CONDO_RADIUS_M;
+      gpsStatus = nearCondo
+        ? { kind: 'near', distanceM }
+        : { kind: 'away', distanceM };
+      if (!directionOverridden) {
+        direction = nearCondo ? 'toMRT' : 'toCondo';
+      }
+      render();
+    }
+
+    function requestLocation() {
+      if (!navigator.geolocation) {
+        gpsStatus = { kind: 'unavailable' };
+        render();
+        return;
+      }
+
+      const requestId = ++geoRequestId;
+      navigator.geolocation.getCurrentPosition(
+        position => {
+          if (requestId !== geoRequestId) return;
+          applyGpsPosition(position.coords.latitude, position.coords.longitude);
+        },
+        () => {
+          if (requestId !== geoRequestId) return;
+          gpsStatus = { kind: 'unavailable' };
+          render();
+        },
+        GEO_OPTIONS
+      );
+    }
 
     function getScheduleType(date) {
       const day = date.getDay();
@@ -393,6 +474,7 @@
         <div class="header">
           <h1>🚌 KWBB</h1>
           <div class="current-time">現在 ${currentTimeStr}（${getDayName(now)}）</div>
+          ${gpsStatusHtml()}
         </div>
         
         <div class="direction-toggle">
@@ -456,6 +538,7 @@
 
     function setDirection(dir) {
       direction = dir;
+      directionOverridden = true;
       render();
     }
     
@@ -497,14 +580,22 @@
 
     // 載入時刻表後開始
     loadSchedule();
+    requestLocation();
     
     // 每秒更新
     setInterval(render, 1000);
     
-    // 切回 tab 時立刻更新
+    // 切回 tab 時立刻更新；離開超過 60 秒則重新定位並解除手動覆寫
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) {
-        render();
+      if (document.hidden) {
+        hiddenAt = Date.now();
+        return;
+      }
+
+      render();
+      if (hiddenAt && Date.now() - hiddenAt > GEO_RECHECK_MS) {
+        directionOverridden = false;
+        requestLocation();
       }
     });
 
