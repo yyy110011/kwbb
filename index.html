@@ -34,6 +34,7 @@
     .container {
       max-width: 400px;
       margin: 0 auto;
+      position: relative;
     }
     
     .header {
@@ -42,27 +43,71 @@
       position: relative;
     }
 
-    .settings-btn {
+    .header-toolbar {
       position: absolute;
-      right: 0;
       top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .header-toolbar button {
+      pointer-events: auto;
+    }
+
+    .refresh-btn,
+    .settings-btn {
       background: transparent;
       border: none;
       color: rgba(255,255,255,0.42);
       font-size: 18px;
       line-height: 1;
-      padding: 4px;
+      min-width: 40px;
+      min-height: 40px;
+      padding: 8px 4px;
       cursor: pointer;
     }
 
+    .refresh-btn {
+      margin-left: -4px;
+    }
+
+    .settings-btn {
+      margin-right: -4px;
+    }
+
+    .refresh-btn:hover,
     .settings-btn:hover {
       color: rgba(255,255,255,0.75);
+    }
+
+    .refresh-btn:disabled {
+      cursor: default;
+      color: rgba(255,255,255,0.55);
+    }
+
+    .refresh-icon {
+      display: inline-block;
+    }
+
+    .refresh-btn.loading .refresh-icon {
+      animation: refresh-spin 0.8s linear infinite;
+    }
+
+    @keyframes refresh-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
     }
     
     .header h1 {
       font-size: 24px;
       font-weight: 600;
       margin-bottom: 8px;
+      padding: 6px 44px 0;
     }
     
     .current-time {
@@ -424,7 +469,15 @@
   </style>
 </head>
 <body>
-  <div class="container" id="app"></div>
+  <div class="container">
+    <div class="header-toolbar">
+      <button class="refresh-btn" id="refresh-btn" type="button" onclick="refreshLocation()" aria-label="重新定位並更新到站時間">
+        <span class="refresh-icon" aria-hidden="true">🔄</span>
+      </button>
+      <button class="settings-btn" type="button" onclick="toggleSettings()" aria-label="設定">⚙️</button>
+    </div>
+    <div id="app"></div>
+  </div>
 
   <div class="settings-overlay" id="settings-overlay" onclick="onSettingsOverlayClick(event)">
     <div class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
@@ -509,7 +562,9 @@
     const ESTIMATE_WALK_MAX_M = 1500;
     const GMAPS_KEY_STORAGE = 'kwbb_gmaps_api_key';
     const GEO_OPTIONS = { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 };
+    const GEO_FRESH_OPTIONS = { enableHighAccuracy: false, timeout: 5000, maximumAge: 0 };
     const GEO_RECHECK_MS = 60000;
+    let locationRefreshing = false;
 
     function haversineMeters(lat1, lng1, lat2, lng2) {
       const R = 6371000;
@@ -608,6 +663,9 @@
     }
 
     function gpsStatusHtml() {
+      if (locationRefreshing) {
+        return '<div class="gps-status">📍 正在重新定位…</div>';
+      }
       if (!gpsStatus) return '';
       if (gpsStatus.kind === 'near') {
         return '<div class="gps-status">📍 在 Condo 附近</div>';
@@ -616,6 +674,14 @@
         return `<div class="gps-status">📍 在外面（${formatAwayDistance(gpsStatus.distanceM)}）</div>`;
       }
       return '<div class="gps-status gps-status-retry" onclick="requestLocation()">📍 點一下重新定位</div>';
+    }
+
+    function updateRefreshButton() {
+      const btn = document.getElementById('refresh-btn');
+      if (!btn) return;
+      btn.disabled = locationRefreshing;
+      btn.classList.toggle('loading', locationRefreshing);
+      btn.setAttribute('aria-busy', locationRefreshing ? 'true' : 'false');
     }
 
     function etaStatusHtml() {
@@ -848,12 +914,18 @@
       requestEta();
     }
 
-    function requestLocation() {
+    function finishLocationRequest() {
+      locationRefreshing = false;
+      updateRefreshButton();
+    }
+
+    function requestLocation(geoOptions = GEO_OPTIONS) {
       if (!navigator.geolocation) {
         gpsStatus = { kind: 'unavailable' };
         lastUserLat = null;
         lastUserLng = null;
         resetEtaState();
+        finishLocationRequest();
         render();
         return;
       }
@@ -862,6 +934,7 @@
       navigator.geolocation.getCurrentPosition(
         position => {
           if (requestId !== geoRequestId) return;
+          finishLocationRequest();
           applyGpsPosition(position.coords.latitude, position.coords.longitude);
         },
         () => {
@@ -870,10 +943,20 @@
           lastUserLat = null;
           lastUserLng = null;
           resetEtaState();
+          finishLocationRequest();
           render();
         },
-        GEO_OPTIONS
+        geoOptions
       );
+    }
+
+    function refreshLocation() {
+      if (locationRefreshing) return;
+      directionOverridden = false;
+      locationRefreshing = true;
+      updateRefreshButton();
+      render();
+      requestLocation(GEO_FRESH_OPTIONS);
     }
 
     function updateSettingsUi() {
@@ -1067,7 +1150,6 @@
       
       let content = `
         <div class="header">
-          <button class="settings-btn" type="button" onclick="toggleSettings()" aria-label="設定">⚙️</button>
           <h1>🚌 KWBB</h1>
           <div class="current-time">現在 ${currentTimeStr}（${getDayName(now)}）</div>
           ${gpsStatusHtml()}
