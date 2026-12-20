@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kwbb-v2';
+const CACHE_NAME = 'kwbb-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -37,6 +37,16 @@ self.addEventListener('activate', event => {
 
 // Fetch event - serve from cache, fall back to network
 self.addEventListener('fetch', event => {
+  const requestUrl = new URL(event.request.url);
+  const isExternal = requestUrl.origin !== self.location.origin;
+  const isGet = event.request.method === 'GET';
+
+  // Google Maps / Routes and other cross-origin calls must hit the network.
+  if (isExternal || !isGet) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request)
       .then(response => {

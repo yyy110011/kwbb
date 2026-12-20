@@ -39,6 +39,24 @@
     .header {
       text-align: center;
       margin-bottom: 24px;
+      position: relative;
+    }
+
+    .settings-btn {
+      position: absolute;
+      right: 0;
+      top: 0;
+      background: transparent;
+      border: none;
+      color: rgba(255,255,255,0.42);
+      font-size: 18px;
+      line-height: 1;
+      padding: 4px;
+      cursor: pointer;
+    }
+
+    .settings-btn:hover {
+      color: rgba(255,255,255,0.75);
     }
     
     .header h1 {
@@ -61,6 +79,13 @@
 
     .gps-status-retry {
       cursor: pointer;
+    }
+
+    .eta-status {
+      margin-top: 6px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.5);
+      line-height: 1.35;
     }
     
     .direction-toggle {
@@ -112,6 +137,23 @@
       font-size: 18px;
       color: rgba(255,255,255,0.8);
       margin-bottom: 20px;
+    }
+
+    .next-bus-countdown.has-eta {
+      margin-bottom: 8px;
+    }
+
+    .eta-line {
+      font-size: 13px;
+      color: rgba(255,255,255,0.62);
+      margin-bottom: 16px;
+    }
+
+    .skipped-line {
+      font-size: 12px;
+      color: rgba(255,255,255,0.38);
+      margin-top: -8px;
+      margin-bottom: 16px;
     }
     
     .action-box {
@@ -175,6 +217,13 @@
     .no-service-text {
       font-size: 18px;
       color: rgba(255,255,255,0.8);
+    }
+
+    .no-service-subtext {
+      font-size: 14px;
+      color: rgba(255,255,255,0.55);
+      margin-top: 10px;
+      line-height: 1.45;
     }
     
     .schedule-toggle {
@@ -246,10 +295,156 @@
       background: rgba(255,255,255,0.05);
       border-radius: 8px;
     }
+
+    .settings-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 24, 0.72);
+      z-index: 30;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      padding-top: calc(20px + env(safe-area-inset-top));
+      padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    }
+
+    .settings-overlay.open {
+      display: flex;
+    }
+
+    .settings-panel {
+      width: 100%;
+      max-width: 400px;
+      background: #16213e;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.35);
+    }
+
+    .settings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .settings-title {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .settings-close {
+      background: transparent;
+      border: none;
+      color: rgba(255,255,255,0.55);
+      font-size: 22px;
+      cursor: pointer;
+      line-height: 1;
+      padding: 2px 4px;
+    }
+
+    .settings-status {
+      font-size: 13px;
+      color: rgba(255,255,255,0.7);
+      margin-bottom: 12px;
+    }
+
+    .settings-label {
+      display: block;
+      font-size: 13px;
+      color: rgba(255,255,255,0.6);
+      margin-bottom: 8px;
+    }
+
+    .settings-input {
+      width: 100%;
+      background: #1a1a2e;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      color: #fff;
+      font-size: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    .settings-input:focus {
+      border-color: #4f46e5;
+    }
+
+    .settings-actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .settings-save,
+    .settings-clear {
+      flex: 1;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .settings-save {
+      background: #4f46e5;
+      color: #fff;
+    }
+
+    .settings-clear {
+      background: rgba(255,255,255,0.08);
+      color: rgba(255,255,255,0.8);
+    }
+
+    .settings-note {
+      font-size: 12px;
+      color: rgba(255,255,255,0.5);
+      line-height: 1.5;
+      background: rgba(255,255,255,0.05);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .settings-error {
+      display: none;
+      font-size: 12px;
+      color: #fca5a5;
+      line-height: 1.45;
+      margin-top: 10px;
+    }
+
+    .settings-error.visible {
+      display: block;
+    }
   </style>
 </head>
 <body>
   <div class="container" id="app"></div>
+
+  <div class="settings-overlay" id="settings-overlay" onclick="onSettingsOverlayClick(event)">
+    <div class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="settings-header">
+        <div class="settings-title" id="settings-title">設定</div>
+        <button class="settings-close" type="button" onclick="closeSettings()" aria-label="關閉">×</button>
+      </div>
+      <div class="settings-status" id="settings-status">目前狀態：尚未設定</div>
+      <label class="settings-label" for="api-key-input">Google Maps API 金鑰</label>
+      <input class="settings-input" id="api-key-input" type="password" autocomplete="off" spellcheck="false" placeholder="貼上你的 API 金鑰">
+      <div class="settings-actions">
+        <button class="settings-save" type="button" onclick="saveApiKey()">儲存</button>
+        <button class="settings-clear" type="button" onclick="clearApiKey()">清除</button>
+      </div>
+      <div class="settings-note">
+        金鑰只存在這個瀏覽器的本機，不會上傳到其他地方。儲存後會用來查詢到 Hougang MRT 的 Google Maps 大眾運輸／步行時間，支援 Routes API 或傳統 Directions API。
+      </div>
+      <div class="settings-error" id="settings-error"></div>
+    </div>
+  </div>
 
   <script>
     // 時刻表資料（從 CSV 載入）
@@ -296,10 +491,23 @@
     let gpsStatus = null;
     let hiddenAt = 0;
     let geoRequestId = 0;
+    let lastUserLat = null;
+    let lastUserLng = null;
+    let etaRequestId = 0;
+    let etaState = null;
+    let settingsOpen = false;
+    let settingsError = '';
+    let mapsJsPromise = null;
+    let mapsJsKey = null;
 
     const CONDO_LAT = 1.3741;
     const CONDO_LNG = 103.9033;
     const CONDO_RADIUS_M = 350;
+    const MRT_LAT = 1.3713;
+    const MRT_LNG = 103.8923;
+    const WALK_MODE_MAX_M = 800;
+    const ESTIMATE_WALK_MAX_M = 1500;
+    const GMAPS_KEY_STORAGE = 'kwbb_gmaps_api_key';
     const GEO_OPTIONS = { enableHighAccuracy: false, timeout: 5000, maximumAge: 60000 };
     const GEO_RECHECK_MS = 60000;
 
@@ -318,6 +526,87 @@
       return `約 ${(meters / 1000).toFixed(1)} km`;
     }
 
+    function getSavedApiKey() {
+      try {
+        return (localStorage.getItem(GMAPS_KEY_STORAGE) || '').trim();
+      } catch (error) {
+        return '';
+      }
+    }
+
+    function parseDurationSeconds(duration) {
+      if (typeof duration === 'number' && Number.isFinite(duration)) return duration;
+      if (typeof duration !== 'string') return null;
+      const match = duration.trim().match(/^(\d+(?:\.\d+)?)s$/);
+      if (!match) return null;
+      return Number(match[1]);
+    }
+
+    function durationToMinutes(seconds) {
+      if (!Number.isFinite(seconds) || seconds < 0) return null;
+      return Math.ceil(seconds / 60);
+    }
+
+    function estimateTravel(distToMrtM) {
+      if (distToMrtM <= ESTIMATE_WALK_MAX_M) {
+        return {
+          minutes: Math.max(1, Math.ceil((distToMrtM * 1.25) / 75)),
+          mode: 'walk'
+        };
+      }
+      return {
+        minutes: Math.ceil((distToMrtM / 1000) * 2.8 + 8),
+        mode: 'transit'
+      };
+    }
+
+    function preferredTravelMode(distToMrtM) {
+      return distToMrtM <= WALK_MODE_MAX_M ? 'walk' : 'transit';
+    }
+
+    function getCatchableBuses(upcoming, currentMins, etaMinutes) {
+      return upcoming.filter(t => timeToMinutes(t) >= currentMins + etaMinutes);
+    }
+
+    function getEtaAction(minutesUntil, etaMinutes) {
+      const slack = minutesUntil - etaMinutes;
+      if (slack > 10) {
+        return {
+          emoji: '☕',
+          text: `還有 ${slack} 分鐘緩衝`,
+          subtext: `估計 ${etaMinutes} 分鐘到 Hougang MRT`
+        };
+      }
+      if (slack >= 3) {
+        return {
+          emoji: '🚶',
+          text: '現在出發剛好',
+          subtext: `估計 ${etaMinutes} 分鐘到 Hougang MRT`
+        };
+      }
+      return {
+        emoji: '🏃',
+        text: '抓緊時間出發！',
+        subtext: '到上車點剛好接上（車可能晚 1-2 分鐘）'
+      };
+    }
+
+    function etaDisplayText() {
+      if (!etaState) return '';
+      if (etaState.loading) return '正在估算到 Hougang MRT 時間…';
+      if (etaState.minutes == null) return '';
+      const sourceLabel = etaState.source === 'google' ? 'Google Maps' : '距離粗估';
+      return `估計 ${etaState.minutes} 分鐘到 Hougang MRT（${sourceLabel}）`;
+    }
+
+    function isAwayToCondo() {
+      return direction === 'toCondo' && gpsStatus?.kind === 'away';
+    }
+
+    function hasCatchableEta() {
+      return isAwayToCondo() && etaState && !etaState.loading && etaState.minutes != null;
+    }
+
     function gpsStatusHtml() {
       if (!gpsStatus) return '';
       if (gpsStatus.kind === 'near') {
@@ -329,7 +618,219 @@
       return '<div class="gps-status gps-status-retry" onclick="requestLocation()">📍 點一下重新定位</div>';
     }
 
+    function etaStatusHtml() {
+      if (!isAwayToCondo()) return '';
+      const text = etaDisplayText();
+      if (!text) return '';
+      return `<div class="eta-status">${text}</div>`;
+    }
+
+    function resetEtaState() {
+      etaRequestId += 1;
+      etaState = null;
+    }
+
+    function applyEstimateEta(requestId, distToMrtM, errorMessage) {
+      if (requestId !== etaRequestId) return;
+      const estimate = estimateTravel(distToMrtM);
+      etaState = {
+        minutes: estimate.minutes,
+        source: 'estimate',
+        mode: estimate.mode,
+        loading: false,
+        error: errorMessage || undefined
+      };
+      if (errorMessage) {
+        settingsError = errorMessage;
+        updateSettingsUi();
+      }
+      render();
+    }
+
+    function applyGoogleEta(requestId, minutes, mode) {
+      if (requestId !== etaRequestId) return;
+      etaState = {
+        minutes,
+        source: 'google',
+        mode,
+        loading: false
+      };
+      settingsError = '';
+      updateSettingsUi();
+      render();
+    }
+
+    async function queryRoutesApi(apiKey, origin, mode) {
+      const body = {
+        origin: {
+          location: {
+            latLng: {
+              latitude: origin.lat,
+              longitude: origin.lng
+            }
+          }
+        },
+        destination: {
+          location: {
+            latLng: {
+              latitude: MRT_LAT,
+              longitude: MRT_LNG
+            }
+          }
+        },
+        travelMode: mode === 'walk' ? 'WALK' : 'TRANSIT'
+      };
+      if (mode === 'transit') {
+        body.departureTime = new Date().toISOString();
+      }
+
+      const response = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey,
+          'X-Goog-FieldMask': 'routes.duration,routes.distanceMeters'
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (response.status === 403 || response.status === 404) {
+        const error = new Error('routes_unavailable');
+        error.fallbackJs = true;
+        throw error;
+      }
+      if (!response.ok) {
+        throw new Error('routes_failed');
+      }
+
+      const data = await response.json();
+      const seconds = parseDurationSeconds(data?.routes?.[0]?.duration);
+      if (seconds == null) return null;
+      return durationToMinutes(seconds);
+    }
+
+    function loadGoogleMapsJs(apiKey) {
+      if (mapsJsPromise && mapsJsKey === apiKey) return mapsJsPromise;
+
+      mapsJsKey = apiKey;
+      mapsJsPromise = new Promise((resolve, reject) => {
+        if (window.google?.maps?.DirectionsService && window.__kwbbMapsKey === apiKey) {
+          resolve();
+          return;
+        }
+
+        const existing = document.getElementById('kwbb-gmaps-js');
+        if (existing) existing.remove();
+
+        const script = document.createElement('script');
+        script.id = 'kwbb-gmaps-js';
+        script.async = true;
+        script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}`;
+        script.onload = () => {
+          window.__kwbbMapsKey = apiKey;
+          if (window.google?.maps?.DirectionsService) resolve();
+          else reject(new Error('maps_js_missing'));
+        };
+        script.onerror = () => reject(new Error('maps_js_load_failed'));
+        document.head.appendChild(script);
+      }).catch(error => {
+        if (mapsJsKey === apiKey) {
+          mapsJsPromise = null;
+        }
+        throw error;
+      });
+
+      return mapsJsPromise;
+    }
+
+    function queryDirectionsJs(origin, mode) {
+      return new Promise((resolve, reject) => {
+        const service = new google.maps.DirectionsService();
+        const request = {
+          origin: { lat: origin.lat, lng: origin.lng },
+          destination: { lat: MRT_LAT, lng: MRT_LNG },
+          travelMode: mode === 'walk'
+            ? google.maps.TravelMode.WALKING
+            : google.maps.TravelMode.TRANSIT
+        };
+        if (mode === 'transit') {
+          request.transitOptions = { departureTime: new Date() };
+        }
+
+        service.route(request, (result, status) => {
+          if (status === 'OK') {
+            const seconds = result?.routes?.[0]?.legs?.[0]?.duration?.value;
+            const minutes = durationToMinutes(seconds);
+            resolve(minutes);
+            return;
+          }
+          if (status === 'ZERO_RESULTS' || status === 'NOT_FOUND') {
+            resolve(null);
+            return;
+          }
+          reject(new Error(status || 'directions_failed'));
+        });
+      });
+    }
+
+    async function queryGoogleTravel(apiKey, origin, mode) {
+      try {
+        return await queryRoutesApi(apiKey, origin, mode);
+      } catch (error) {
+        // 403/404, classic-only keys, and other Routes failures fall back to the JS API.
+        await loadGoogleMapsJs(apiKey);
+        return queryDirectionsJs(origin, mode);
+      }
+    }
+
+    async function requestEta() {
+      if (gpsStatus?.kind !== 'away' || lastUserLat == null || lastUserLng == null) {
+        return;
+      }
+
+      const requestId = ++etaRequestId;
+      const origin = { lat: lastUserLat, lng: lastUserLng };
+      const distToMrtM = haversineMeters(origin.lat, origin.lng, MRT_LAT, MRT_LNG);
+      etaState = {
+        minutes: etaState?.minutes ?? null,
+        source: etaState?.source ?? null,
+        mode: etaState?.mode ?? preferredTravelMode(distToMrtM),
+        loading: true
+      };
+      render();
+
+      const apiKey = getSavedApiKey();
+      const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+      if (!apiKey || offline) {
+        applyEstimateEta(requestId, distToMrtM);
+        return;
+      }
+
+      try {
+        let mode = preferredTravelMode(distToMrtM);
+        let minutes = await queryGoogleTravel(apiKey, origin, mode);
+        if (requestId !== etaRequestId) return;
+
+        if (minutes == null && mode === 'transit') {
+          mode = 'walk';
+          minutes = await queryGoogleTravel(apiKey, origin, mode);
+          if (requestId !== etaRequestId) return;
+        }
+
+        if (minutes == null) {
+          throw new Error('no_route');
+        }
+
+        applyGoogleEta(requestId, minutes, mode);
+      } catch (error) {
+        if (requestId !== etaRequestId) return;
+        applyEstimateEta(requestId, distToMrtM, 'Google Maps 查詢失敗，已改用距離粗估。請確認金鑰是否有效，並已啟用 Routes API 或 Directions API。');
+      }
+    }
+
     function applyGpsPosition(lat, lng) {
+      lastUserLat = lat;
+      lastUserLng = lng;
       const distanceM = haversineMeters(lat, lng, CONDO_LAT, CONDO_LNG);
       const nearCondo = distanceM <= CONDO_RADIUS_M;
       gpsStatus = nearCondo
@@ -338,12 +839,21 @@
       if (!directionOverridden) {
         direction = nearCondo ? 'toMRT' : 'toCondo';
       }
+      if (nearCondo) {
+        resetEtaState();
+        render();
+        return;
+      }
       render();
+      requestEta();
     }
 
     function requestLocation() {
       if (!navigator.geolocation) {
         gpsStatus = { kind: 'unavailable' };
+        lastUserLat = null;
+        lastUserLng = null;
+        resetEtaState();
         render();
         return;
       }
@@ -357,10 +867,90 @@
         () => {
           if (requestId !== geoRequestId) return;
           gpsStatus = { kind: 'unavailable' };
+          lastUserLat = null;
+          lastUserLng = null;
+          resetEtaState();
           render();
         },
         GEO_OPTIONS
       );
+    }
+
+    function updateSettingsUi() {
+      const statusEl = document.getElementById('settings-status');
+      const errorEl = document.getElementById('settings-error');
+      const overlay = document.getElementById('settings-overlay');
+      if (statusEl) {
+        statusEl.textContent = getSavedApiKey() ? '目前狀態：已儲存' : '目前狀態：尚未設定';
+      }
+      if (errorEl) {
+        errorEl.textContent = settingsError;
+        errorEl.classList.toggle('visible', Boolean(settingsError));
+      }
+      if (overlay) {
+        overlay.classList.toggle('open', settingsOpen);
+      }
+    }
+
+    function openSettings() {
+      settingsOpen = true;
+      updateSettingsUi();
+      const input = document.getElementById('api-key-input');
+      if (input) input.focus();
+    }
+
+    function closeSettings() {
+      settingsOpen = false;
+      updateSettingsUi();
+    }
+
+    function toggleSettings() {
+      if (settingsOpen) closeSettings();
+      else openSettings();
+    }
+
+    function onSettingsOverlayClick(event) {
+      if (event.target && event.target.id === 'settings-overlay') {
+        closeSettings();
+      }
+    }
+
+    function saveApiKey() {
+      const input = document.getElementById('api-key-input');
+      const value = (input?.value || '').trim();
+      if (!value) {
+        settingsError = '請先貼上 API 金鑰。';
+        updateSettingsUi();
+        return;
+      }
+      try {
+        localStorage.setItem(GMAPS_KEY_STORAGE, value);
+      } catch (error) {
+        settingsError = '無法儲存金鑰，請確認瀏覽器允許本機儲存。';
+        updateSettingsUi();
+        return;
+      }
+      if (input) input.value = '';
+      settingsError = '';
+      mapsJsPromise = null;
+      mapsJsKey = null;
+      updateSettingsUi();
+      if (gpsStatus?.kind === 'away') requestEta();
+    }
+
+    function clearApiKey() {
+      try {
+        localStorage.removeItem(GMAPS_KEY_STORAGE);
+      } catch (error) {
+        // Ignore storage errors and still refresh the UI.
+      }
+      const input = document.getElementById('api-key-input');
+      if (input) input.value = '';
+      settingsError = '';
+      mapsJsPromise = null;
+      mapsJsKey = null;
+      updateSettingsUi();
+      if (gpsStatus?.kind === 'away') requestEta();
     }
 
     function getScheduleType(date) {
@@ -465,6 +1055,11 @@
       if (schedule.weekday.toMRT.length === 0) return;
       
       const nextBuses = getNextBuses(now, direction);
+      const currentMins = getCurrentMinutes(now);
+      const catchableMode = hasCatchableEta();
+      const etaMinutes = catchableMode ? etaState.minutes : null;
+      const catchable = catchableMode ? getCatchableBuses(nextBuses, currentMins, etaMinutes) : nextBuses;
+      const displayBuses = catchableMode ? catchable : nextBuses;
       
       const currentTimeStr = 
         now.getHours().toString().padStart(2, '0') + ':' + 
@@ -472,9 +1067,11 @@
       
       let content = `
         <div class="header">
+          <button class="settings-btn" type="button" onclick="toggleSettings()" aria-label="設定">⚙️</button>
           <h1>🚌 KWBB</h1>
           <div class="current-time">現在 ${currentTimeStr}（${getDayName(now)}）</div>
           ${gpsStatusHtml()}
+          ${etaStatusHtml()}
         </div>
         
         <div class="direction-toggle">
@@ -496,18 +1093,34 @@
             </div>
           </div>
         `;
+      } else if (catchableMode && catchable.length === 0) {
+        const lastBus = nextBuses[nextBuses.length - 1];
+        content += `
+          <div class="main-card">
+            <div class="no-service">
+              <div class="no-service-emoji">⌛</div>
+              <div class="no-service-text">今天剩下的班次都趕不上了</div>
+              <div class="no-service-subtext">最後一班是 ${formatTime(lastBus)}，以估計 ${etaMinutes} 分鐘到 Hougang MRT 的時間來不及。</div>
+            </div>
+          </div>
+        `;
       } else {
-        const nextBus = nextBuses[0];
+        const nextBus = displayBuses[0];
         const nextBusMins = timeToMinutes(nextBus);
-        const currentMins = getCurrentMinutes(now);
         const minutesUntil = nextBusMins - currentMins;
-        const action = getAction(minutesUntil, direction, now);
+        const action = catchableMode
+          ? getEtaAction(minutesUntil, etaMinutes)
+          : getAction(minutesUntil, direction, now);
+        const skippedCount = catchableMode ? nextBuses.length - catchable.length : 0;
+        const etaLine = isAwayToCondo() ? etaDisplayText() : '';
         
         content += `
           <div class="main-card">
-            <div class="next-bus-label">下一班</div>
+            <div class="next-bus-label">${catchableMode ? '趕得上的第一班' : '下一班'}</div>
             <div class="next-bus-time">${formatTime(nextBus)}</div>
-            <div class="next-bus-countdown">${minutesUntil} 分鐘後</div>
+            <div class="next-bus-countdown${etaLine ? ' has-eta' : ''}">${minutesUntil} 分鐘後</div>
+            ${etaLine ? `<div class="eta-line">${etaLine}</div>` : ''}
+            ${skippedCount > 0 ? `<div class="skipped-line">已略過 ${skippedCount} 班趕不上的車</div>` : ''}
             
             <div class="action-box">
               <div class="action-emoji">${action.emoji}</div>
@@ -517,8 +1130,9 @@
           </div>
         `;
         
-        if (nextBuses.length > 1) {
-          const laterBuses = nextBuses.slice(1, 5);
+        const laterSource = catchableMode ? catchable : nextBuses;
+        if (laterSource.length > 1) {
+          const laterBuses = laterSource.slice(1, 5);
           content += `
             <div class="later-buses">
               <div class="later-label">之後的班次</div>
@@ -578,9 +1192,14 @@
       `;
     }
 
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && settingsOpen) closeSettings();
+    });
+
     // 載入時刻表後開始
     loadSchedule();
     requestLocation();
+    updateSettingsUi();
     
     // 每秒更新
     setInterval(render, 1000);
